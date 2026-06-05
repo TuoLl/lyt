@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LIJIAWEI - Gumi Industrial Park 3D Digital Twin Matrix</title>
+    <style>
+        :root {
+            --bg-color: #060913;
+            --grid-line: #111b36;
+            --panel-bg: rgba(16, 24, 48, 0.85);
+            --border-color: #1e3564;
+            --text-main: #a3b8cc;
+            --text-bright: #00f0ff;
+            --text-white: #ffffff;
+            --primary: #38bdf8;
+            --color-safe: #059669;
+            --color-low: #d97706;
+            --color-mid: #ea580c;
+            --color-high: #dc2626;
+            --color-emergency: #7c3aed;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Consolas', 'Courier New', -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                linear-gradient(var(--grid-line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+            background-size: 30px 30px;
+            color: var(--text-main);
+            padding-bottom: 50px;
+            overflow-x: hidden;
+        }
+
+        header {
+            background: linear-gradient(180deg, rgba(11,21,44,0.95) 0%, rgba(6,11,25,0.6) 100%);
+            border-bottom: 2px solid var(--border-color);
+            padding: 15px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 5px 25px rgba(0, 240, 255, 0.1);
+        }
+
+        .logo {
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: var(--text-white);
+            text-shadow: 0 0 10px var(--text-bright);
+        }
+
+        .title-main {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--text-bright);
+            letter-spacing: 1px;
+        }
+
+        .lang-selector select {
+            background-color: #0b152c;
+            color: var(--text-bright);
+            border: 1px solid var(--border-color);
+            padding: 6px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        main {
+            max-width: 1500px;
+            margin: 25px auto;
+            padding: 0 20px;
+        }
+
+        .overview-panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px 30px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: inset 0 0 15px rgba(0, 240, 255, 0.05);
+        }
+        .overview-card { text-align: left; }
+        .overview-card h3 { font-size: 12px; color: #6b8299; text-transform: uppercase; margin-bottom: 4px; }
+        .overview-card p { font-size: 26px; font-weight: bold; color: var(--text-white); }
+
+        .sandtable-title {
+            font-size: 15px;
+            color: var(--text-bright);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+        }
+        
+        .park-sandtable {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 40px;
+            padding: 20px 10px;
+            perspective: 1000px;
+        }
+
+        .house-3d-wrap {
+            position: relative;
+            width: 100%;
+            height: 200px;
+            transform-style: preserve-3d;
+            cursor: pointer;
+            transition: transform 0.4s ease;
+        }
+        .house-3d-wrap:hover {
+            transform: translateZ(15px) rotateX(10deg);
+        }
+
+        .building {
+            position: absolute;
+            width: 100%;
+            height: 120px;
+            bottom: 20px;
+            transform-style: preserve-3d;
+        }
+
+        .wall {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #102040 0%, #081026 100%);
+            border: 1px solid #244688;
+            box-shadow: inset 0 0 20px rgba(0, 240, 255, 0.1);
+        }
+        .wall-front {
+            transform: translateZ(25px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+        .roof {
+            position: absolute;
+            width: 100%;
+            height: 50px;
+            top: -25px;
+            background: linear-gradient(45deg, #162d5a 0%, #0d1b3a 100%);
+            border: 1px solid #3662bc;
+            transform: rotateX(60deg);
+            transform-origin: bottom;
+        }
+
+        .base-plate {
+            position: absolute;
+            width: 110%;
+            height: 30px;
+            bottom: 0; left: -5%;
+            background: rgba(0, 240, 255, 0.03);
+            border: 1px solid rgba(0, 240, 255, 0.15);
+            border-radius: 4px;
+            transform: rotateX(45deg);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.6);
+        }
+
+        .b-icon { font-size: 36px; margin-bottom: 5px; }
+        .b-name { font-size: 16px; font-weight: bold; color: #fff; text-align: center;}
+        .b-meta { font-size: 11px; color: #5275a1; margin-top: 3px; }
+        
+        .b-status-ribbon {
+            margin-top: 8px;
+            padding: 2px 10px;
+            font-size: 10px;
+            font-weight: bold;
+            border-radius: 10px;
+            color: #fff;
+        }
+
+        @keyframes buildingAlert {
+            0% { border-color: var(--b-alert-clr); box-shadow: inset 0 0 15px var(--b-alert-clr), 0 0 10px var(--b-alert-clr); }
+            50% { border-color: #fff; box-shadow: inset 0 0 30px var(--b-alert-clr), 0 0 25px var(--b-alert-clr); }
+            100% { border-color: var(--b-alert-clr); box-shadow: inset 0 0 15px var(--b-alert-clr), 0 0 10px var(--b-alert-clr); }
+        }
+        .b-alerting .wall-front {
+            animation: buildingAlert 1.2s infinite ease-in-out;
+        }
+
+        /* ------------------ 一级全透视大弹窗 ------------------ */
+        .panel-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(3, 5, 10, 0.9);
+            backdrop-filter: blur(10px);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+        }
+        .panel-overlay.open { display: flex; }
+
+        .panel-container {
+            background: #0c1324;
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 1400px;
+            height: 85vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 50px rgba(0,240,255,0.15);
+        }
+
+        .panel-header {
+            padding: 20px 35px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #111a30;
+        }
+
+        .sort-banner {
+            background: rgba(220, 38, 38, 0.1);
+            border-left: 4px solid var(--color-high);
+            padding: 10px 20px;
+            font-size: 12px;
+            color: #fca5a5;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-body { padding: 30px; overflow-y: auto; flex: 1; }
+
+        .worker-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 15px;
+        }
+
+        .worker-card {
+            background: #121b2e;
+            border: 1px solid #1f2d47;
+            border-radius: 6px;
+            padding: 15px;
+            position: relative;
+        }
+        .worker-card.danger-focus {
+            border-color: #ef4444;
+            background: linear-gradient(135deg, #1a1625 0%, #121b2e 100%);
+            cursor: pointer;
+            animation: cardFlash 1.5s infinite alternate;
+        }
+        @keyframes cardFlash {
+            from { box-shadow: 0 0 5px rgba(239,68,68,0.1); }
+            to { box-shadow: 0 0 15px rgba(239,68,68,0.4); border-color: #ff6b6b; }
+        }
+
+        .card-header-v2 {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #1f2d47;
+            padding-bottom: 6px;
+        }
+
+        .v-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px;
+        }
+        .v-block {
+            display: flex; justify-content: space-between; background: rgba(0,0,0,0.2); padding: 5px 8px; border-radius: 3px;
+        }
+        .v-lbl { color: #6b8299; }
+        .v-val { color: #fff; font-weight: bold; }
+
+        .click-action-bar {
+            margin-top: 10px; background: rgba(0,240,255,0.05); padding: 6px; text-align: center; font-size: 11px; color: var(--text-bright); border-radius: 4px;
+        }
+
+        /* ------------------ 二级应急控制决策弹窗 ------------------ */
+        .sol-overlay {
+            display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8); backdrop-filter: blur(4px); z-index: 3000;
+            justify-content: center; align-items: center;
+        }
+        .sol-overlay.open { display: flex; }
+        .sol-window {
+            background: #141d30; border: 2px solid #ef4444; border-radius: 10px; width: 520px; padding: 25px;
+            box-shadow: 0 0 40px rgba(239,68,68,0.5);
+        }
+        .sol-headline { font-size: 18px; font-weight: bold; color: #f87171; margin-bottom: 15px; border-bottom: 1px solid #1e3564; padding-bottom: 8px;}
+        .sol-txt { margin-bottom: 10px; font-size: 13px; }
+        .sol-box { background: #0b111e; padding: 15px; border-radius: 6px; border-left: 4px solid #ef4444; color: #e2e8f0; font-size: 13px; line-height: 1.6; margin-top: 15px;}
+        .sol-btn { background: #ef4444; color: #fff; border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; float: right; margin-top: 15px; font-weight: bold;}
+
+        .close-p-btn { background: none; border: none; color: #6b8299; font-size: 32px; cursor: pointer; }
+        .close-p-btn:hover { color: #fff; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">LIJIAWEI</div>
+        <div class="title-main" id="sys-title">数字孪生 - 龟尾市工业园区安全调度沙盘</div>
+        <div class="lang-selector">
+            <select id="lang-select" onchange="switchLanguage(this.value)">
+                <option value="zh">中文 (ZH)</option>
+                <option value="ko">한국어 (KO)</option>
+                <option value="en">English (EN)</option>
+            </select>
+        </div>
+    </header>
+
+    <main>
+        <div class="overview-panel">
+            <div class="overview-card">
+                <h3 id="lbl-total-factories">孪生建筑总数</h3>
+                <p id="txt-total-factories">8 个物理分区厂房</p>
+            </div>
+            <div class="overview-card">
+                <h3 id="lbl-monitored-workers">全园区分布式监测编制</h3>
+                <p id="txt-monitored-workers">800 人 (100人/厂)</p>
+            </div>
+            <div class="overview-card">
+                <h3 id="lbl-sys-status">沙盘综合健康指数</h3>
+                <p id="sys-health-text" style="color: var(--color-safe);">Normal</p>
+            </div>
+        </div>
+
+        <div class="sandtable-title" id="txt-sandtable-title">📌 龟尾市全息工业园微缩沙盘模型 (3D Modeling Interactive Table)</div>
+        <div class="park-sandtable" id="sandtable-container"></div>
+    </main>
+
+    <div class="panel-overlay" id="factory-panel" onclick="closePanel(event)">
+        <div class="panel-container" onclick="event.stopPropagation()">
+            <div class="panel-header">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <span id="p-icon" style="font-size: 32px;"></span>
+                    <h2 id="p-title" style="color: #fff; font-size: 20px;"></h2>
+                </div>
+                <button class="close-p-btn" onclick="closePanel(null)">&times;</button>
+            </div>
+            <div class="sort-banner" id="sort-banner-text">
+                🚨 <b>沙盘高危优先调度响应：</b>系统已自动重排编码，已将本车间内部异常人员<b>100%强制排列置顶在前排</b>。
+            </div>
+            <div class="panel-body">
+                <div class="worker-grid" id="p-worker-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sol-overlay" id="sol-panel" onclick="closeSolPanel()">
+        <div class="sol-window" onclick="event.stopPropagation()">
+            <div class="sol-headline" id="sol-lbl-title">🛠️ 区域现场工艺截断与应急救援预案</div>
+            <div class="sol-txt"><strong id="sol-lbl-id">定位人员工号:</strong> <span id="sol-id" style="color:#f87171; font-weight:bold;"></span></div>
+            <div class="sol-txt"><strong id="sol-lbl-vitals">即时超标指征:</strong> <span id="sol-vitals-summary" style="color:#fff;"></span></div>
+            <div class="sol-box">
+                <strong style="color: #ef4444; display:block; margin-bottom: 6px;" id="sol-lbl-plan">💡 针对性控制链与调度预案 (Action Command):</strong>
+                <div id="sol-details"></div>
+            </div>
+            <button class="sol-btn" id="sol-btn-confirm" onclick="closeSolPanel()">命令派发，即刻处置</button>
+        </div>
+    </div>
+
+    <script>
+        const i18n = {
+            zh: {
+                title: "数字孪生 - 龟尾市工业园区安全调度沙盘",
+                totalFact: "孪生建筑总数",
+                totalFactTxt: "8 个物理分区厂房",
+                monitored: "全园区分布式监测编制",
+                monitoredTxt: "800 人 (100人/厂)",
+                sysStatus: "沙盘综合健康指数",
+                sandTitle: "📌 龟尾市全息工业园微缩沙盘模型 (3D Modeling Interactive Table)",
+                sortBanner: "🚨 沙盘高危优先调度响应：系统已自动重排编码，已将本车间内部检测出异常风险的员工 100% 强制排列置顶在前排。",
+                wId: "工人工号",
+                clickForSol: "🔍 点开获取二级联动干预方案",
+                risks: ["运行正常", "低度风险", "中度异常", "高度危急", "突发特危"],
+                factories: ["01号车间·机械制造厂", "02号车间·精细化工厂", "03号车间·封顶建筑工地", "04号车间·木材加工厂", "05号车间·绿色食品加工厂", "06号车间·火力电厂区", "07号车间·智能纺织厂", "08号车间·现代化物流仓库"],
+                v: { heart: "心率", spo2: "血氧", temp: "体温", fatigue: "疲劳", env: "环境温度", gas: "工艺气体监测" },
+                sol: {
+                    title: "🛠️ 区域现场工艺截断与应急救援预案",
+                    lblId: "定位人员工号:",
+                    lblVitals: "即时超标指征:",
+                    lblPlan: "💡 针对性控制链与调度预案 (Action Command):",
+                    btn: "命令派发，即刻处置",
+                    level4: "1. <b>【中控总熔断】</b> 已通过物联网网关向该厂区发出二级熔断指令，强制截断区域动力电源。<br>2. <b>【生命救援拦截】</b> 厂区本地医疗舱已自动弹射AED急救箱，调度驻场救护车精准锁定位点。<br>3. <b>【全面广播】</b> 启动全厂无线扩音，命令周边3米内同事立刻对受困工人口对呼吸干预。",
+                    level3_chemical: "1. <b>【化学隔断】</b> 触发精细化工厂 2号工艺阀门主管道紧急关闭联锁，防止有毒有害气体外溢。<br>2. <b>【正压排风】</b> 开启车间轴流排风风机全功率运转（100%挡位），加速车间有毒气团稀释。<br>3. <b>【强制撤离】</b> 向工人的 AR 智能工帽下发高亮逃生路线图，指引其由西北侧防爆门向外撤离。",
+                    level3_construction: "1. <b>【高空防坠救援】</b> 检测到高大模板坠落加速度（重力倾跌异常），疑似发生高空坠落险情。<br>2. <b>【锁定摄像头】</b> 3号塔吊球机自动转动并推拉长焦聚焦该经纬度工位，捕获现场画面。<br>3. <b>【应急小组派驻】</b> 现场安全监督组携带多功能固定夹板与微型担架，即刻开辟绿色安全应急通道。",
+                    level3_default: "1. <b>【工序中止】</b> 强制暂停当前大型机械传送序列，终止该员高劳动密集操作指令。<br>2. <b>【微环境置换】</b> 班组长到场确认，使用便携式水雾风机对局部进行降温，发放口服电解质补液。<br>3. <b>【健康回执】</b> 工人必须在厂区休息卡座静坐15分钟，待生命指标回落后方可申请重新打卡上岗。",
+                    level1_2: "1. <b>【系统挂牌监控】</b> 平台自动将该工人工号纳入本班次轻度劳损观察白名单。<br>2. <b>【设备交互】</b> 手环低频震动提示：“检测到您处于中度疲劳状态，建议前往绿洲补水站休息。”<br>3. <b>【环境轮询】</b> 调低该人员周边局部送风温度1.5℃，缓解高温疲劳积累。"
+                }
+            },
+            ko: {
+                title: "디지털 트윈 - 구미시 산업단지 안전 관제 사반",
+                totalFact: "트윈 빌딩 총수",
+                totalFactTxt: "8개 물리 분구 공장 건물",
+                monitored: "총 모니터링 편제",
+                monitoredTxt: "800 명 (100명/동)",
+                sysStatus: "사반 종합 건강 지수",
+                sandTitle: "📌 구미시 홀로그램 산업단지 축소 사반 모델 (3D Modeling Interactive Table)",
+                sortBanner: "🚨 사반 고위험 우선 스케줄링 대응: 시스템이 본 작업장 내부에서 위험 리스크가 감지된 직원을 100% 강제 최상단 정렬했습니다.",
+                wId: "근로자 번호",
+                clickForSol: "🔍 클릭하여 2차 연동 대책 보기",
+                risks: ["정상 가동", "낮은 위험", "중도 이상", "고도 위급", "돌발 특위"],
+                factories: ["01동·기계제조공장", "02동·정밀화학공장", "03동·건설현장", "04동·목재가공공장", "05동·식품가공공장", "06동·화력발전소", "07동·스마트섬유공장", "08동·현대식물류창고"],
+                v: { heart: "심박수", spo2: "산소도", temp: "체온", fatigue: "피로도", env: "주변온도", gas: "가스 밀도" },
+                sol: {
+                    title: "🛠️ 구역 현장 공정 차단 및 긴급 구조 대책",
+                    lblId: "대상자 사원번호:",
+                    lblVitals: "실시간 초과 지표:",
+                    lblPlan: "💡 맞춤형 제어 체인 및 스케줄링 예안 (Action Command):",
+                    btn: "명령 하달 및 즉시 처리",
+                    level4: "1. <b>【메인 제어 총 차단】</b> IoT 게이트웨이를 통해 해당 공장에 2단계 가동 중지 명령을 발송하여 동력 전원을 강제 차단했습니다.<br>2. <b>【긴급 구조 인터셉트】</b> 공장 내 로컬 의료 모듈에서 AED 구급함이 자동 배출되었으며, 상주 구급차를 현장 좌표로 정밀 유도합니다.<br>3. <b>【전체 방송】</b> 전 공장 무선 확성기를 가동하여 반경 3m 내 동료들에게 즉시 인공호흡 지원을 명령했습니다.",
+                    level3_chemical: "1. <b>【화학적 격리】</b> 정밀화학공장 2호 공정 밸브 메인 배관의 긴급 차단 연동을 트리거하여 유독 가스 누출을 방지합니다.<br>2. <b>【양압 배기】</b> 작업장 축류 배기 팬을 풀 가동(100% 단수)하여 내부 유독 가스 밀도를 신속히 희석합니다.<br>3. <b>【강제 대피】</b> 근로자의 AR 스마트 헬멧으로 고대비 탈출 경로를 하달하여 북서측 방폭문을 통해 대피하도록 유도합니다.",
+                    level3_construction: "1. <b>【고공 추락 구조】</b> 고대 고공 거푸집의 추락 가속도(중력 경사 이상)를 감지하여 고공 추락 위험 상황으로 판정했습니다.<br>2. <b>【카메라 추적 고정】</b> 3호 타워크레인 카메라가 해당 경위도 워크스테이션으로 자동 회전 및 줌인하여 현장 화면을 포착합니다.<br>3. <b>【비상조 출동】</b> 현장 안전감독조가 다기능 고정 부목과 소형 들것을 지참하고 즉시 녹색 비상 통로를 개척합니다.",
+                    level3_default: "1. <b>【공정 중단】</b> 현재 대형 기계 컨베이어 시퀀스를 강제 일시 정지하고, 해당 인원의 고강도 노동 명령을 종료합니다.<br>2. <b>【미세 환경 치환】</b> 파트장이 현장에 출동하여 이동식 미스트 팬으로 국소 온도를 낮추고 구강 전해질 보충액을 지급합니다.<br>3. <b>【건강 회신】</b> 근로자는 공장 내 휴게실에서 15분간 안정을 취해야 하며, 생체 지표가 회복된 후 복귀 신청을 할 수 있습니다.",
+                    level1_2: "1. <b>【시스템 모니터링 등록】</b> 플랫폼이 해당 근로자 번호를 본 교대조의 경미 피로 관찰 화이트리스트에 자동 등록합니다.<br>2. <b>【디바이스 인터랙션】</b> 스마트 밴드 저주파 진동 알림: '중도 피로 상태가 감지되었습니다. 오아시스 수분 보충소에서 휴식을 권장합니다.'<br>3. <b>【환경 스케줄링】</b> 해당 인원 주변의 국소 송풍 온도를 1.5℃ 낮추어 고온 피로 누적을 완화합니다."
+                }
+            },
+            en: {
+                title: "Digital Twin - Gumi Industrial Park Sandtable Dashboard",
+                totalFact: "Total Twin Buildings",
+                totalFactTxt: "8 Physical Shop Buildings",
+                monitored: "Total Distributed Capacity",
+                monitoredTxt: "800 Workers (100/Shop)",
+                sysStatus: "Sandtable Health Index",
+                sandTitle: "📌 Gumi Holographic Industrial Park Miniature Sandtable Model (3D Modeling Interactive Table)",
+                sortBanner: "🚨 Sandtable High-Risk Priority Scheduling: The system has automatically re-sorted the roster, pushing abnormal risk personnel 100% to the front row.",
+                wId: "Worker ID",
+                clickForSol: "🔍 Click to inject 2nd-level countermeasures",
+                risks: ["Operational", "Low Risk", "Elevated Warning", "High Danger", "Critical Emergency"],
+                factories: ["Shop-01: Machinery", "Shop-02: Chemical Plant", "Shop-03: Construction", "Shop-04: Wood Mill", "Shop-05: Food Processing", "Shop-06: Power Plant", "Shop-07: Textile Mill", "Shop-08: Logistics Warehouse"],
+                v: { heart: "Heart", spo2: "SpO2", temp: "Temp", fatigue: "Fatigue", env: "Env Temp", gas: "Gas Status" },
+                sol: {
+                    title: "🛠️ Local Process Interruption & Emergency Rescue Plan",
+                    lblId: "Target Worker ID:",
+                    lblVitals: "Real-time Vitals:",
+                    lblPlan: "💡 Tailored Control Chain & Action Plan (Action Command):",
+                    btn: "Dispatch Orders, Take Action Now",
+                    level4: "1. <b>[Core Interruption]</b> Emergency shutdown commands dispatched via IoT gateway to cut off power lines immediately.<br>2. <b>[Medical Intercept]</b> Local AED kit deployed automatically. Onsite ambulance guided precisely to the station coordinates.<br>3. <b>[Mass Broadcast]</b> Factory wireless PA system activated, ordering nearby peers within 3m to initiate immediate CPR.",
+                    level3_chemical: "1. <b>[Chemical Isolation]</b> Triggered emergency cutoff valve on pipeline No.2 to isolate toxic gas leakage.<br>2. <b>[Positive Ventilation]</b> Axial ventilation fans activated at 100% capacity to speed up dilution of toxic vapors.<br>3. <b>[Forced Evacuation]</b> Dispatched high-contrast escape routes to worker's AR smart helmet, guiding them to exit via the NW blast door.",
+                    level3_construction: "1. <b>[Fall Rescue]</b> High-altitude formwork fall acceleration detected. Confirmed potential high-altitude fall event.<br>2. <b>[Camera Lock]</b> Tower Crane PTZ Camera No.3 auto-rotated and zoomed onto the coordinates to capture real-time footage.<br>3. <b>[Squad Deployment]</b> Safety inspection team deployed with multi-functional split splints and micro-stretchers via green emergency lanes.",
+                    level3_default: "1. <b>[Process Stop]</b> Heavy machinery conveyor sequence paused. High labor-intensive operations suspended for the individual.<br>2. <b>[Micro-Env Optimization]</b> Team leader dispatched with portable mist fans to lower local temperature; oral electrolytes provided.<br>3. <b>[Health Return]</b> Worker restricted to the rest area for 15 mins. Roster reactivation pending vitals returning to normal baseline.",
+                    level1_2: "1. <b>[System Logging]</b> Automatically placed this ID into the mild fatigue monitoring watchlist for the current shift.<br>2. <b>[Haptic Alert]</b> Smart band vibrated: 'Moderate fatigue detected. We highly recommend taking a break at the Oasis Station.'<br>3. <b>[Local Cooling]</b> Local cooling air duct temperature lowered by 1.5°C to alleviate heat fatigue accumulation."
+                }
+            }
+        };
+
+        const icons = ["🏭", "⚗️", "🏗️", "🪵", "🍞", "⚡", "🧵", "📦"];
+        let currentLang = 'zh';
+        let cachedData = [];
+        let openIdx = null;
+
+        function initData() {
+            let initial = cachedData.length === 0;
+            for (let f = 0; f < 8; f++) {
+                let workers = initial ? [] : cachedData[f].workers;
+                for (let w = 0; w < 100; w++) {
+                    let r = 0;
+                    let rand = Math.random();
+                    if (f === 1 && rand < 0.16) r = Math.floor(Math.random() * 3) + 2; 
+                    else if (f === 2 && rand < 0.15) r = Math.floor(Math.random() * 3) + 2; 
+                    else if (f === 0 && rand < 0.12) r = Math.floor(Math.random() * 3) + 2; 
+                    else if (rand < 0.05) r = Math.floor(Math.random() * 3) + 1;
+
+                    let hr = r >= 3 ? Math.round(118 + Math.random()*30) : Math.round(70 + Math.random()*24);
+                    let ox = r === 4 ? Math.round(82 + Math.random()*8) : Math.round(96 + Math.random()*4);
+                    let tp = r === 4 ? (38.8 + Math.random()*1.2).toFixed(1) : (36.2 + Math.random()*0.8).toFixed(1);
+                    let ft = Math.round(20 + Math.random()*75);
+                    let et = (f === 5 || f === 1) && r >= 2 ? Math.round(41 + Math.random()*12) : Math.round(22 + Math.random()*6);
+                    
+                    let gas = "Normal / 正常";
+                    if (f === 1) gas = r >= 3 ? `${Math.round(48 + Math.random()*20)} ppm (H2S🚨)` : `${Math.round(2 + Math.random()*2)} ppm`;
+                    else if (f === 3) gas = r >= 2 ? `${Math.round(280 + Math.random()*150)} μg/m³` : `${Math.round(30 + Math.random()*20)} μg/m³`;
+                    else if (f === 2) gas = r >= 3 ? "FALL DOWN (人员高度跌倒!)" : "Safe Grid";
+
+                    let wObj = { id: `GM-${2000 + f * 100 + w}`, riskLevel: r, heartRate: hr, spo2: ox, bodyTemp: tp, fatigue: ft, envTemp: et, gasMetric: gas };
+                    if (initial) workers.push(wObj); else workers[w] = wObj;
+                }
+                if (initial) cachedData.push({ id: f, workers: workers });
+            }
+            renderSandtable();
+        }
+
+        function renderSandtable() {
+            const lang = i18n[currentLang];
+            document.getElementById('sys-title').innerText = lang.title;
+            document.getElementById('lbl-total-factories').innerText = lang.totalFact;
+            document.getElementById('txt-total-factories').innerText = lang.totalFactTxt;
+            document.getElementById('lbl-monitored-workers').innerText = lang.monitored;
+            document.getElementById('txt-monitored-workers').innerText = lang.monitoredTxt;
+            document.getElementById('lbl-sys-status').innerText = lang.sysStatus;
+            document.getElementById('txt-sandtable-title').innerText = lang.sandTitle;
+
+            const container = document.getElementById('sandtable-container');
+            container.innerHTML = '';
+            let maxRisk = 0;
+
+            cachedData.forEach((fact, idx) => {
+                let factMaxRisk = 0;
+                let activeRiskCount = 0;
+                fact.workers.forEach(w => {
+                    if (w.riskLevel > factMaxRisk) factMaxRisk = w.riskLevel;
+                    if (w.riskLevel > maxRisk) maxRisk = w.riskLevel;
+                    if (w.riskLevel >= 2) activeRiskCount++;
+                });
+
+                let clr = 'var(--color-safe)';
+                if (factMaxRisk === 1) clr = 'var(--color-low)';
+                if (factMaxRisk === 2) clr = 'var(--color-mid)';
+                if (factMaxRisk === 3) clr = 'var(--color-high)';
+                if (factMaxRisk === 4) clr = 'var(--color-emergency)';
+
+                const wrap = document.createElement('div');
+                wrap.className = 'house-3d-wrap';
+                if (factMaxRisk >= 2) {
+                    wrap.classList.add('b-alerting');
+                    wrap.style.setProperty('--b-alert-clr', clr);
+                }
+                wrap.onclick = () => showPanel(idx);
+
+                wrap.innerHTML = `
+                    <div class="base-plate"></div>
+                    <div class="building">
+                        <div class="roof"></div>
+                        <div class="wall wall-front" style="border-bottom: 4px solid ${clr};">
+                            <span class="b-icon">${icons[idx]}</span>
+                            <span class="b-name">${lang.factories[idx].split('·')[1] || lang.factories[idx]}</span>
+                            <span class="b-meta">${currentLang === 'zh' ? '编制: 100人' : currentLang === 'ko' ? '편제: 100명' : 'Staff: 100'}</span>
+                            <span class="b-status-ribbon" style="background:${clr}44; border:1px solid ${clr}; color:#fff;">
+                                ${lang.risks[factMaxRisk]} ${activeRiskCount > 0 ? `(${activeRiskCount}🚨)` : ''}
+                            </span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(wrap);
+            });
+
+            const healthNode = document.getElementById('sys-health-text');
+            healthNode.innerText = lang.risks[maxRisk];
+            let sysClr = 'var(--color-safe)';
+            if (maxRisk === 1) sysClr = 'var(--color-low)';
+            if (maxRisk === 2) sysClr = 'var(--color-mid)';
+            if (maxRisk === 3) sysClr = 'var(--color-high)';
+            if (maxRisk === 4) sysClr = 'var(--color-emergency)';
+            healthNode.style.color = sysClr;
+
+            if (openIdx !== null) updatePanelWorkers();
+        }
+
+        function showPanel(idx) {
+            openIdx = idx;
+            const lang = i18n[currentLang];
+            document.getElementById('p-icon').innerText = icons[idx];
+            document.getElementById('p-title').innerText = `${lang.factories[idx]} - 100 Ppl Vitals Network`;
+            document.getElementById('sort-banner-text').innerHTML = lang.sortBanner;
+            updatePanelWorkers();
+            document.getElementById('factory-panel').classList.add('open');
+        }
+
+        function updatePanelWorkers() {
+            if (openIdx === null) return;
+            const lang = i18n[currentLang];
+            const grid = document.getElementById('p-worker-grid');
+            grid.innerHTML = '';
+
+            let sorted = [...cachedData[openIdx].workers].sort((a,b) => b.riskLevel - a.riskLevel);
+
+            sorted.forEach(w => {
+                const card = document.createElement('div');
+                card.className = 'worker-card';
+                
+                let rClr = 'var(--color-safe)';
+                if (w.riskLevel === 1) rClr = 'var(--color-low)';
+                else if (w.riskLevel === 2) rClr = 'var(--color-mid)';
+                else if (w.riskLevel === 3) rClr = 'var(--color-high)';
+                else if (w.riskLevel === 4) rClr = 'var(--color-emergency)';
+
+                if (w.riskLevel >= 1) {
+                    card.classList.add('danger-focus');
+                    card.onclick = () => triggerSolution(w, openIdx);
+                }
+
+                card.innerHTML = `
+                    <div class="card-header-v2">
+                        <div>
+                            <span style="font-size:13px; font-weight:bold; color:#fff;">${lang.wId}: ${w.id}</span>
+                        </div>
+                        <span style="font-size:10px; font-weight:bold; padding:2px 6px; border-radius:4px; background:${rClr}; color:#fff;">
+                            ${lang.risks[w.riskLevel]}
+                        </span>
+                    </div>
+                    <div class="v-grid">
+                        <div class="v-block"><span class="v-lbl">${lang.v.heart}</span><span class="v-val">${w.heartRate} bpm</span></div>
+                        <div class="v-block"><span class="v-lbl">${lang.v.spo2}</span><span class="v-val">${w.spo2} %</span></div>
+                        <div class="v-block"><span class="v-lbl">${lang.v.temp}</span><span class="v-val">${w.bodyTemp} ℃</span></div>
+                        <div class="v-block"><span class="v-lbl">${lang.v.fatigue}</span><span class="v-val">${w.fatigue}/100</span></div>
+                        <div class="v-block" style="grid-column: span 2;"><span class="v-lbl">${lang.v.env}</span><span class="v-val">${w.envTemp} ℃</span></div>
+                        <div class="v-block" style="grid-column: span 2;"><span class="v-lbl">${lang.v.gas}</span><span class="v-val" style="color:${w.riskLevel>=2?'#f87171':'#fff'}">${w.gasMetric}</span></div>
+                    </div>
+                    ${w.riskLevel >= 1 ? `<div class="click-action-bar">${lang.clickForSol}</div>` : ''}
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // 核心技术修复点：解决方案弹窗静态词条和动态预案100%全语言包控制
+        function triggerSolution(w, fIdx) {
+            const lang = i18n[currentLang];
+            
+            // 1. 刷新二级弹窗的标签文本语言
+            document.getElementById('sol-lbl-title').innerText = lang.sol.title;
+            document.getElementById('sol-lbl-id').innerText = lang.sol.lblId;
+            document.getElementById('sol-lbl-vitals').innerText = lang.sol.lblVitals;
+            document.getElementById('sol-lbl-plan').innerText = lang.sol.lblPlan;
+            document.getElementById('sol-btn-confirm').innerText = lang.sol.btn;
+
+            // 2. 注入动态状态
+            document.getElementById('sol-id').innerText = w.id;
+            document.getElementById('sol-vitals-summary').innerText = `${lang.v.heart}: ${w.heartRate} bpm | ${lang.v.spo2}: ${w.spo2}% | ${lang.v.temp}: ${w.bodyTemp}℃ | ${w.gasMetric}`;
+            
+            // 3. 根据多语言包中的文本树，分拨应急指引文本
+            let planText = "";
+            if (w.riskLevel === 4) {
+                planText = lang.sol.level4;
+            } else if (w.riskLevel === 3) {
+                if (fIdx === 1) {
+                    planText = lang.sol.level3_chemical;
+                } else if (fIdx === 2) {
+                    planText = lang.sol.level3_construction;
+                } else {
+                    planText = lang.sol.level3_default;
+                }
+            } else {
+                planText = lang.sol.level1_2;
+            }
+
+            document.getElementById('sol-details').innerHTML = planText;
+            document.getElementById('sol-panel').classList.add('open');
+        }
+
+        function closeSolPanel() { document.getElementById('sol-panel').classList.remove('open'); }
+        function closePanel() { openIdx = null; document.getElementById('factory-panel').classList.remove('open'); }
+        
+        function switchLanguage(l) { 
+            currentLang = l; 
+            renderSandtable(); 
+            // 如果在开窗状态下切换了语言，同步更新标题栏
+            if (openIdx !== null) {
+                const lang = i18n[currentLang];
+                document.getElementById('p-title').innerText = `${lang.factories[openIdx]} - 100 Ppl Vitals Network`;
+            }
+        }
+
+        window.onload = function() {
+            initData();
+            setInterval(initData, 4000);
+        };
+    </script>
+</body>
+</html>
